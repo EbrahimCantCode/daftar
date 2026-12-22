@@ -94,6 +94,18 @@ describe('spending pace', () => {
   });
 });
 
+describe('spending pace with loans', () => {
+  it('counts a loan once instead of repeating it every day', () => {
+    const loan: Entry = { ...e('2026-10-27', 20_000, 'Loan', 'lent'), person: 'Ali' };
+    const without = spendingPace(entries, cycleByKey('2026-11', ctx), [], TODAY);
+    const pace = spendingPace([...entries, loan], cycleByKey('2026-11', ctx), [], TODAY);
+    expect(pace.projectedFils).toBe(without.projectedFils + 20_000);
+    expect(pace.current.at(-1)).toBe(without.current.at(-1)! + 20_000);
+    // One dated later in the cycle hasn't happened yet.
+    expect(spendingPace([...entries, { ...loan, date: '2026-11-20' }], cycleByKey('2026-11', ctx), [], TODAY).projectedFils).toBe(without.projectedFils);
+  });
+});
+
 describe('daily stats', () => {
   it('knows weekdays (Monday = 0)', () => {
     expect(weekdayOf('2026-11-23')).toBe(0);

@@ -69,7 +69,7 @@ export interface Pace {
   previous: number[] | null;
   /** Average cumulative spend by day over the earlier cycles in range. */
   average: number[] | null;
-  /** Spend so far ÷ days so far × cycle length. */
+  /** Everyday spending so far ÷ days so far × cycle length, plus loans made, counted once. */
   projectedFils: number;
   cycleDays: number;
 }
@@ -91,7 +91,10 @@ export function spendingPace(entries: readonly Entry[], current: Cycle, earlier:
     });
   }
   const spent = sofar[sofar.length - 1] ?? 0;
-  return { current: sofar, previous, average, projectedFils: Math.round((spent / elapsed) * days), cycleDays: days };
+  // A loan is a one-off, so it isn't stretched over the rest of the cycle.
+  const upTo = addDays(current.start, elapsed - 1);
+  const lent = entries.reduce((s, e) => (e.type === 'lent' && e.date >= current.start && e.date <= upTo ? s + e.amountFils : s), 0);
+  return { current: sofar, previous, average, projectedFils: Math.round(((spent - lent) / elapsed) * days) + lent, cycleDays: days };
 }
 
 // ---- Daily spending ---------------------------------------------------------------
