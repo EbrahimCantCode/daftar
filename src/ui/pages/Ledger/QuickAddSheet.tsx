@@ -13,6 +13,7 @@ import { FormActions, FormRow, Hint } from '../../components/Form';
 import { SegmentedControl } from '../../components/SegmentedControl';
 import { AmountInput, FieldError, TextInput } from '../../components/TextInput';
 import { showToast } from '../../components/Toast';
+import { openLoanFrom } from '../Loans/LoanSheet';
 
 const editing = signal<Entry | null>(null);
 const amountText = signal('');
@@ -91,6 +92,14 @@ async function save(e: Event) {
   }
 }
 
+/** Moves to the loan sheet, keeping what's been typed. */
+function lend() {
+  const from = editing.value ?? undefined;
+  const typed = { amount: amountText.value, reason: descText.value, date: dateText.value };
+  close();
+  openLoanFrom(typed, from);
+}
+
 async function remove() {
   const entry = editing.value;
   if (!entry) return;
@@ -106,6 +115,8 @@ export function QuickAddSheet() {
   const chips = suggest(suggestions.value, descText.value, 8);
   const typeOptions: EntryType[] = entry?.type === 'fixed' ? ['spend', 'fixed', 'savings', 'withdrawal'] : ['spend', 'savings', 'withdrawal'];
   const err = errors.value;
+  // Monthly items stay as they are: turning one into a loan would lose its link to the item.
+  const canLend = type.value === 'spend' && (!entry || (entry.type === 'spend' && !entry.recurringId));
 
   return (
     <BottomSheet
@@ -189,6 +200,12 @@ export function QuickAddSheet() {
             options={typeOptions.map((t) => ({ value: t, label: ENTRY_TYPES[t].label, ink: inkVar(t) }))}
           />
         </FormRow>
+
+        {canLend && (
+          <Button variant="quiet" icon="people" onClick={lend}>
+            Lent it to someone?
+          </Button>
+        )}
 
         {entry?.recurringId && (
           <Hint>

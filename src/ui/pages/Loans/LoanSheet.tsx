@@ -5,7 +5,7 @@ import { shortDate } from '../../../domain/markdown';
 import { amountError, filsToPlain, formatFils, parseFils } from '../../../domain/money';
 import { cleanDescription, descriptionKey } from '../../../domain/text';
 import type { Entry } from '../../../domain/types';
-import { addEntry, loans, removeLoan, today, updateLoan } from '../../../state/store';
+import { addEntry, loans, removeLoan, today, updateEntry, updateLoan } from '../../../state/store';
 import { BottomSheet } from '../../components/BottomSheet';
 import { Button } from '../../components/Button';
 import { Chip, Chips } from '../../components/Chips';
@@ -16,6 +16,8 @@ import { showToast } from '../../components/Toast';
 import { openRepayment } from './RepaymentSheet';
 
 const editingId = signal<string | null>(null);
+/** An ordinary spend entry being turned into a loan. */
+const converting = signal<Entry | null>(null);
 const personText = signal('');
 const amountText = signal('');
 const reasonText = signal('');
@@ -32,6 +34,7 @@ const findLoan = (id: string | null): Loan | undefined => loans.value.find((l) =
 /** Opens a blank loan, or an existing one (its "lent" entry) to edit. */
 export function openLoan(entry?: Entry) {
   editingId.value = entry?.id ?? null;
+  converting.value = null;
   personText.value = entry?.person ?? '';
   amountText.value = entry ? filsToPlain(entry.amountFils) : '';
   reasonText.value = !entry || entry.description === DEFAULT_LOAN_REASON ? '' : entry.description;
@@ -41,6 +44,15 @@ export function openLoan(entry?: Entry) {
   dialog.showModal();
   // An existing loan is usually opened to look at it, so don't raise the keyboard.
   if (!entry) personInput?.focus();
+}
+
+/** Opens a new loan with what was already typed in quick add. `from` is the entry to turn into a loan, if any. */
+export function openLoanFrom(typed: { amount: string; reason: string; date: string }, from?: Entry) {
+  openLoan();
+  converting.value = from ?? null;
+  amountText.value = typed.amount;
+  reasonText.value = typed.reason;
+  dateText.value = typed.date;
 }
 
 async function remove(loan: Loan) {
@@ -77,10 +89,16 @@ export function LoanSheet({ onSaved }: { onSaved?: (date: string) => void }) {
 
     busy.value = true;
     try {
-      const draft = { person, amountFils: amountFils!, date, description: cleanDescription(reasonText.value) || DEFAULT_LOAN_REASON };
+      const reason = cleanDescription(reasonText.value);
+      // Someone who wrote just the name as the description shouldn't get "Lent to Ali: Ali".
+      const description = !reason || descriptionKey(reason) === descriptionKey(person) ? DEFAULT_LOAN_REASON : reason;
+      const draft = { person, amountFils: amountFils!, date, description };
+      const from = converting.value;
       if (loan) await updateLoan(loan, { ...loan.entry, ...draft });
+      else if (from) await updateEntry({ ...from, ...draft, type: 'lent' });
       else await addEntry({ ...draft, type: 'lent' });
-      showToast(loan ? 'Saved' : `Wrote down ${formatFils(draft.amountFils)} lent to ${person}`);
+      if (from) showToast(`Now a loan to ${person}`, { actionLabel: 'Undo', action: () => updateEntry(from) });
+      else showToast(loan ? 'Saved' : `Wrote down ${formatFils(draft.amountFils)} lent to ${person}`);
       dialog?.close();
       onSaved?.(date);
     } catch (error) {
@@ -93,12 +111,13 @@ export function LoanSheet({ onSaved }: { onSaved?: (date: string) => void }) {
 
   return (
     <BottomSheet
-      title={loan ? `Lent to ${loan.entry.person}` : 'New loan'}
+      title={loan ? `Lent to ${loan.entry.person}` : converting.value ? 'Make it a loan' : 'New loan'}
       dialogRef={(el) => {
         dialog = el;
       }}
       onClose={() => {
         editingId.value = null;
+        converting.value = null;
       }}
     >
       {loan && (
@@ -224,7 +243,7 @@ export function LoanSheet({ onSaved }: { onSaved?: (date: string) => void }) {
           }
         >
           <Button type="submit" variant="primary" icon="check" disabled={busy.value}>
-            {loan ? 'Save' : 'Write it down'}
+            {loan || converting.value ? 'Save' : 'Write it down'}
           </Button>
         </FormActions>
       </form>
