@@ -23,6 +23,8 @@ const snapshot: DataSnapshot = {
     { id: 's1', date: '2026-10-26', amountFils: 850_000, description: 'Salary', type: 'income', salary: true, createdAt: Date.UTC(2026, 9, 26) },
     { id: 'b1', date: '2026-11-02', amountFils: 50_000, description: 'Bonus', type: 'income', createdAt: Date.UTC(2026, 10, 2) },
     { id: 'w1', date: '2026-11-03', amountFils: 120_000, description: 'Car repair', type: 'withdrawal', createdAt: Date.UTC(2026, 10, 3) },
+    { id: 'l1', date: '2026-11-03', amountFils: 20_000, description: 'Dinner', type: 'lent', person: 'Ali, "Abu Hassan"', createdAt: Date.UTC(2026, 10, 3, 6) },
+    { id: 'p1', date: '2026-11-04', amountFils: 8_000, description: 'Dinner', type: 'repaid', person: 'Ali, "Abu Hassan"', loanId: 'l1', createdAt: Date.UTC(2026, 10, 3, 23) },
     { id: 'e1', date: '2026-11-03', amountFils: 1_200, description: 'Karak, "large"', type: 'spend', createdAt: Date.UTC(2026, 10, 3, 8) },
     { id: 'e2', date: '2026-11-04', amountFils: 5, description: 'Tip', type: 'spend', createdAt: Date.UTC(2026, 10, 4) },
   ],
@@ -88,6 +90,12 @@ describe('CSV export/import', () => {
     expect(preview.errors).toEqual([]);
     expect(preview.data.settings.usualSalaryFils).toBe(850_000);
     expect(preview.data.recurring[0]).toMatchObject({ timing: 'day', nextCycle: '2026-12' });
+  });
+
+  it('rejects loans without a person and repayments without a loan', () => {
+    const csv = 'kind,id,date,amount,description,type,person,loan_id\nentry,a,2026-11-01,1,Loan,lent,,\nentry,b,2026-11-01,1,Loan,repaid,Ali,\n';
+    const { errors } = parseImport(csv);
+    expect(errors.map((e) => e.line)).toEqual([2, 3]);
   });
 
   it('rejects a daily goal without a valid start date', () => {

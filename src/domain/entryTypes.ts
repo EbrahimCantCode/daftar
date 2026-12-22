@@ -32,6 +32,8 @@ export const ENTRY_TYPES: Record<EntryType, EntryTypeDef> = {
     highlight: '--highlight-withdrawal',
     icon: 'upload',
   },
+  lent: { id: 'lent', label: 'Lent', srLabel: 'lent', ink: '--ink-loan', highlight: '--highlight-loan', icon: 'upload' },
+  repaid: { id: 'repaid', label: 'Paid back', srLabel: 'paid back', ink: '--ink-loan', highlight: '--highlight-loan', icon: 'download' },
 };
 
 export const ENTRY_TYPE_IDS = Object.keys(ENTRY_TYPES) as EntryType[];

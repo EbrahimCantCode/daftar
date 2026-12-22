@@ -24,6 +24,7 @@
 @import 'components/RankedList.css';
 @import 'pages/Ledger/TodayGoal.css';
 @import 'pages/Monthly/MonthlyPage.css';
+@import 'pages/Loans/LoansPage.css';
 @import 'pages/Settings/SettingsPage.css';
 @import 'components/Checkbox.css';
 @import 'components/ReportView.css';

@@ -12,10 +12,14 @@ export interface Totals {
   totalOutFils: number;
   /** Saved − withdrawn. Negative when more came out of savings than went in. */
   netSavedFils: number;
+  /** Lent to people. Not spending, so not part of total out, but not available either. */
+  lentFils: number;
+  /** Paid back by people. Not income: it's the lent money returning. */
+  repaidFils: number;
 }
 
 export function totalsOf(entries: readonly Entry[]): Totals {
-  const t = { incomeFils: 0, withdrawnFils: 0, fixedFils: 0, spentFils: 0, savedFils: 0 };
+  const t = { incomeFils: 0, withdrawnFils: 0, fixedFils: 0, spentFils: 0, savedFils: 0, lentFils: 0, repaidFils: 0 };
   for (const e of entries) {
     switch (e.type) {
       case 'income':
@@ -33,22 +37,29 @@ export function totalsOf(entries: readonly Entry[]): Totals {
       case 'spend':
         t.spentFils += e.amountFils;
         break;
+      case 'lent':
+        t.lentFils += e.amountFils;
+        break;
+      case 'repaid':
+        t.repaidFils += e.amountFils;
+        break;
     }
   }
   return { ...t, totalOutFils: t.fixedFils + t.spentFils + t.savedFils, netSavedFils: t.savedFils - t.withdrawnFils };
 }
 
 /**
- * Money left: income + withdrawn from savings − total out. Undefined when no income
- * was logged, since there's nothing to subtract from.
+ * Money left: income + withdrawn from savings + paid back − total out − lent. Undefined
+ * when no income was logged, since there's nothing to subtract from.
  */
 export function leftOf(totals: Totals): number | undefined {
-  return totals.incomeFils > 0 ? totals.incomeFils + totals.withdrawnFils - totals.totalOutFils : undefined;
+  if (totals.incomeFils <= 0) return undefined;
+  return totals.incomeFils + totals.withdrawnFils + totals.repaidFils - totals.totalOutFils - totals.lentFils;
 }
 
-/** Entries that are money going out: fixed, spent and saved (not income or withdrawals). */
+/** Entries that make up total out: fixed, spent and saved (not income, withdrawals or loans). */
 export function outgoing(entries: readonly Entry[]): Entry[] {
-  return entries.filter((e) => e.type !== 'income' && e.type !== 'withdrawal');
+  return entries.filter((e) => e.type === 'fixed' || e.type === 'spend' || e.type === 'savings');
 }
 
 /** Savings balance at the end of `date`: the starting balance + savings − withdrawals up to then. */

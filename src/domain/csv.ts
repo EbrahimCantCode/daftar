@@ -33,6 +33,8 @@ export const CSV_COLUMNS = [
   'description',
   'type',
   'salary',
+  'person',
+  'loan_id',
   'recurring_id',
   'recurring_cycle',
   'created_at',
@@ -109,6 +111,8 @@ export function toCsv(data: DataSnapshot | LegacySnapshot): string {
       description: e.description,
       type: e.type,
       salary: e.salary ? 'true' : '',
+      person: e.person ?? '',
+      loan_id: e.loanId ?? '',
       recurring_id: e.recurringId ?? '',
       recurring_cycle: e.recurringCycle ?? '',
       created_at: new Date(e.createdAt).toISOString(),
@@ -248,6 +252,8 @@ export function parseImport(text: string, now: number = Date.now()): ImportPrevi
       const amountFils = parseFils(get(cells, 'amount'));
       const description = cleanDescription(get(cells, 'description'));
       const type = get(cells, 'type').toLowerCase();
+      const person = cleanDescription(get(cells, 'person'));
+      const loanId = get(cells, 'loan_id');
       const recurringId = get(cells, 'recurring_id');
       const recurringCycle = get(cells, 'recurring_cycle');
       const createdAt = parseTimestamp(get(cells, 'created_at')) ?? now;
@@ -258,10 +264,15 @@ export function parseImport(text: string, now: number = Date.now()): ImportPrevi
       if (amountFils === null) err(`Invalid amount "${get(cells, 'amount')}".`);
       if (!description) err('Entry is missing a description.');
       if (!isEntryType(type)) err(`Invalid type "${type}" (expected ${list(ENTRY_TYPE_IDS)}).`);
+      const loan = type === 'lent' || type === 'repaid';
+      if (loan && !person) err('A loan or repayment is missing the person.');
+      if (type === 'repaid' && !loanId) err('A repayment is missing its loan_id.');
       if (recurringCycle && !isValidMonth(recurringCycle)) err(`Invalid recurring_cycle "${recurringCycle}" (expected YYYY-MM).`);
       if (errors.length === before && isEntryType(type)) {
         const entry: Entry = { id, date, amountFils: amountFils!, description, type, createdAt };
         if (type === 'income' && get(cells, 'salary').toLowerCase() === 'true') entry.salary = true;
+        if (loan) entry.person = person;
+        if (type === 'repaid') entry.loanId = loanId;
         if (recurringId) entry.recurringId = recurringId;
         if (recurringCycle) entry.recurringCycle = recurringCycle;
         entries.push(entry);

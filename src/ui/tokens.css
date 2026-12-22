@@ -18,6 +18,7 @@
   --ink-red: #b3261e;
   --ink-violet: #5a2d91;
   --ink-brown: #8a4b14;
+  --ink-plum: #96195f;
 
   --sticky: #fff1a1;
   --sticky-ink: #2b2a1e;
@@ -28,6 +29,7 @@
   --highlight-pencil: rgba(93, 97, 104, 0.18);
   --highlight-violet: rgba(90, 45, 145, 0.16);
   --highlight-brown: rgba(138, 75, 20, 0.16);
+  --highlight-plum: rgba(150, 25, 95, 0.14);
 
   /* Chart inks: distinct but still pen-like. --chart-other is the "Other" slice. */
   --chart-1: #1c4ea1;
@@ -63,6 +65,8 @@
   --highlight-income: var(--highlight-violet);
   --ink-withdrawal: var(--ink-brown);
   --highlight-withdrawal: var(--highlight-brown);
+  --ink-loan: var(--ink-plum);
+  --highlight-loan: var(--highlight-plum);
 
   /* Accent colours that don't change with the theme. */
   --tab-tint-prev: #9fc2e8;
@@ -156,6 +160,7 @@
     --ink-red: #ff8f85;
     --ink-violet: #cfb0ff;
     --ink-brown: #e3a86e;
+    --ink-plum: #ff9ccb;
 
     --sticky: #4a4322;
     --sticky-ink: #f5eecb;
@@ -166,6 +171,7 @@
     --highlight-pencil: rgba(176, 181, 189, 0.2);
     --highlight-violet: rgba(207, 176, 255, 0.2);
     --highlight-brown: rgba(227, 168, 110, 0.2);
+    --highlight-plum: rgba(255, 156, 203, 0.2);
 
     --chart-1: #93b6ff;
     --chart-2: #6fd1c8;
@@ -200,6 +206,7 @@
   --ink-red: #ff8f85;
   --ink-violet: #cfb0ff;
   --ink-brown: #e3a86e;
+  --ink-plum: #ff9ccb;
 
   --sticky: #4a4322;
   --sticky-ink: #f5eecb;
@@ -210,6 +217,7 @@
   --highlight-pencil: rgba(176, 181, 189, 0.2);
   --highlight-violet: rgba(207, 176, 255, 0.2);
   --highlight-brown: rgba(227, 168, 110, 0.2);
+  --highlight-plum: rgba(255, 156, 203, 0.2);
 
   --chart-1: #93b6ff;
   --chart-2: #6fd1c8;

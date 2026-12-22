@@ -5,6 +5,7 @@ import { TabBar } from './ui/components/TabBar';
 import { Toast } from './ui/components/Toast';
 import { InsightsPage } from './ui/pages/Insights/InsightsPage';
 import { LedgerPage } from './ui/pages/Ledger/LedgerPage';
+import { LoansPage } from './ui/pages/Loans/LoansPage';
 import { MigrationPage } from './ui/pages/Migration/MigrationPage';
 import { MonthlyPage } from './ui/pages/Monthly/MonthlyPage';
 import { MorePage } from './ui/pages/More/MorePage';
@@ -20,6 +21,7 @@ const PAGES: Record<Route, () => JSX.Element> = {
   insights: InsightsPage,
   more: MorePage,
   monthly: MonthlyPage,
+  loans: LoansPage,
   settings: SettingsPage,
   reports: ReportsPage,
   report: ReportPage,

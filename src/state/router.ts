@@ -1,13 +1,13 @@
 import { signal } from '@preact/signals';
 import { isValidMonth } from '../domain/dates';
 
-export type Route = 'ledger' | 'where' | 'insights' | 'more' | 'monthly' | 'settings' | 'reports' | 'report' | 'year';
+export type Route = 'ledger' | 'where' | 'insights' | 'more' | 'monthly' | 'loans' | 'settings' | 'reports' | 'report' | 'year';
 
 /** Top-level tabs, in tab-bar order. */
 export const TABS = ['ledger', 'where', 'insights', 'more'] as const;
 export type Tab = (typeof TABS)[number];
 
-const SIMPLE: Route[] = ['where', 'insights', 'more', 'monthly', 'settings', 'reports'];
+const SIMPLE: Route[] = ['where', 'insights', 'more', 'monthly', 'loans', 'settings', 'reports'];
 
 /** The cycle shown on the report screen (#/report/YYYY-MM). */
 export const reportMonth = signal<string | null>(null);

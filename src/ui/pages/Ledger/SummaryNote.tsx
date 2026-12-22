@@ -36,7 +36,8 @@ interface SummaryNoteProps {
 export function SummaryNote({ totals, left, savingsBalance, onLogSalary }: SummaryNoteProps) {
   const noIncome = totals.incomeFils === 0;
   const withdrew = totals.withdrawnFils > 0;
-  const rows = 5 + (withdrew ? 1 : 0) + (savingsBalance !== undefined ? 1 : 0);
+  const { lentFils, repaidFils } = totals;
+  const rows = 5 + [withdrew, lentFils > 0, repaidFils > 0, savingsBalance !== undefined].filter(Boolean).length;
   return (
     <StickyNote label="Cycle summary" lines={noteLines(rows)}>
       <dl class="sum-rows">
@@ -68,6 +69,17 @@ export function SummaryNote({ totals, left, savingsBalance, onLogSalary }: Summa
         <SumRow class="total" label="Total out">
           <Amount fils={totals.totalOutFils} />
         </SumRow>
+        {/* Below the total: loans aren't spending, but they change what's left. */}
+        {lentFils > 0 && (
+          <TypeRow type="lent" label="Lent out">
+            <Amount fils={lentFils} />
+          </TypeRow>
+        )}
+        {repaidFils > 0 && (
+          <TypeRow type="repaid" label="Paid back">
+            <Amount fils={repaidFils} />
+          </TypeRow>
+        )}
         <SumRow class={`left${left !== undefined && left < 0 ? ' negative ink-red' : ''}`} label="Left">
           {left !== undefined ? <Amount fils={left} /> : '–'}
         </SumRow>

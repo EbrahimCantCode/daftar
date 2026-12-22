@@ -6,6 +6,7 @@ import { newId } from '../data/id';
 import { todayISO } from '../domain/dates';
 import { buildCycleContext, cycleFor } from '../domain/cycles';
 import { goalHeat, goalStreak, spendOnDay } from '../domain/goal';
+import { isLoanEntry, loansOf, type Loan } from '../domain/loans';
 import { resumeItem } from '../domain/recurring';
 import { realignPostings } from '../domain/repair';
 import { buildSuggestions } from '../domain/suggest';
@@ -55,7 +56,10 @@ export const streak = computed(() => {
   return goal && since ? goalStreak(entries.value, goal, since, today.value) : null;
 });
 
-export const suggestions = computed(() => buildSuggestions(entries.value.filter((e) => e.type !== 'income')));
+/** Money lent to people, with what's been paid back. */
+export const loans = computed(() => loansOf(entries.value));
+
+export const suggestions = computed(() => buildSuggestions(entries.value.filter((e) => e.type !== 'income' && !isLoanEntry(e))));
 export const recurringSorted = computed(() =>
   [...recurring.value].sort(
     (a, b) =>
@@ -148,6 +152,8 @@ export interface EntryDraft {
   description: string;
   type: Entry['type'];
   salary?: boolean;
+  person?: string;
+  loanId?: string;
 }
 
 /** Salaries move cycle boundaries, so recurring posting has to catch up after any change to one. */
@@ -182,6 +188,29 @@ export async function removeEntry(entry: Entry): Promise<() => Promise<void>> {
     await db.putEntry(getDb(), entry);
     entries.value = [...entries.value.filter((e) => e.id !== entry.id), entry];
     if (touchesCycles(entry)) await syncRecurring();
+  };
+}
+
+// ---- loans ------------------------------------------------------------------
+
+/** Saves an edited loan; its repayments follow a changed name or reason. */
+export async function updateLoan(loan: Loan, entry: Entry): Promise<void> {
+  const clean = { ...entry, person: cleanDescription(entry.person ?? ''), description: cleanDescription(entry.description) };
+  const changed = [clean, ...loan.repayments.map((r) => ({ ...r, person: clean.person, description: clean.description }))];
+  await db.putEntries(getDb(), changed);
+  const byId = new Map(changed.map((e) => [e.id, e]));
+  entries.value = entries.value.map((e) => byId.get(e.id) ?? e);
+}
+
+/** Deletes a loan and its repayments together; returns a function that puts them back. */
+export async function removeLoan(loan: Loan): Promise<() => Promise<void>> {
+  const gone = [loan.entry, ...loan.repayments];
+  const ids = new Set(gone.map((e) => e.id));
+  await db.deleteEntries(getDb(), [...ids]);
+  entries.value = entries.value.filter((e) => !ids.has(e.id));
+  return async () => {
+    await db.putEntries(getDb(), gone);
+    entries.value = [...entries.value.filter((e) => !ids.has(e.id)), ...gone];
   };
 }
 

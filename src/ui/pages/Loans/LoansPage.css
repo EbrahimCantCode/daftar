@@ -1,0 +1,39 @@
+/* ---- Loans --------------------------------------------------------------- */
+
+.loan-person {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  height: var(--line);
+  font-size: var(--fs-lg);
+  line-height: var(--line);
+}
+.loan-person span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.loan-row {
+  display: flex;
+  align-items: center;
+  height: var(--line);
+}
+.loan-row .entry {
+  flex: 1;
+  min-width: 0;
+}
+.loan-date {
+  flex: none;
+  width: 4rem;
+  font-size: var(--fs-sm);
+  color: var(--ink-soft);
+}
+/* What's been paid back, at the top of a loan's sheet. */
+.loan-status {
+  margin-bottom: var(--space-5);
+}
+.loan-status > p {
+  font-weight: 700;
+}

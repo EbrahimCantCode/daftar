@@ -2,6 +2,7 @@ import type { Entry, RecurringItem } from './types';
 import { addDays, addMonths, monthLabel, todayISO } from './dates';
 import { buildCycleContext, cycleByKey, cycleFor, daysElapsed, entriesInCycle, type Cycle } from './cycles';
 import { DASH, byDateThenCreated, cell, change, longDate, mdTable, percent, shortDate } from './markdown';
+import { entryLabel, loansOf, totalOwed } from './loans';
 import { formatFils } from './money';
 import { breakdown, leftOf, savingsBalance, totalsOf, type Totals } from './totals';
 
@@ -70,6 +71,7 @@ function summarySection(input: ReportInput, cycle: Cycle, thisEntries: Entry[], 
   if (showIncome) rows.push(pick('incomeFils'));
   if (showWithdrawn) rows.push(pick('withdrawnFils'));
   rows.push(pick('fixedFils'), pick('spentFils'), pick('savedFils'), pick('totalOutFils'));
+  for (const k of ['lentFils', 'repaidFils'] as const) if (now[k] > 0 || (hasLast && prev[k] > 0)) rows.push(pick(k));
   if (showIncome) rows.push(row('Left', leftOf(now), leftOf(prev)));
   rows.push(pick('netSavedFils'));
 
@@ -117,6 +119,8 @@ const labelOf: Record<keyof Totals, string> = {
   spentFils: 'Spent',
   savedFils: 'Saved',
   totalOutFils: 'Total out',
+  lentFils: 'Lent out',
+  repaidFils: 'Paid back',
 };
 
 function fixedSection(input: ReportInput, cycle: Cycle, thisEntries: Entry[]): string {
@@ -154,6 +158,30 @@ function withdrawalsSection(thisEntries: Entry[]): string {
   return ['## Savings withdrawals', mdTable(['Date', 'Reason', 'Amount'], rows)].join('\n');
 }
 
+/**
+ * Loans made and repaid in a period, and who still owes what on `upTo`. Null when there
+ * was nothing to say, so reports without loans don't mention them.
+ */
+export function loansSection(all: readonly Entry[], period: readonly Entry[], upTo: string, name: 'cycle' | 'year'): string | null {
+  const moves = period.filter((e) => e.type === 'lent' || e.type === 'repaid').sort(byDateThenCreated);
+  const open = loansOf(all.filter((e) => e.date <= upTo)).filter((l) => l.outstandingFils > 0);
+  if (!moves.length && !open.length) return null;
+  const lines = [
+    '## Loans to people',
+    'Money lent is not spending and money paid back is not income. Left = income + from savings + paid back − total out − lent out.',
+    '',
+  ];
+  if (moves.length) {
+    const rows = moves.map((e) => [e.date, cell(e.person ?? ''), cell(e.description), e.type === 'lent' ? 'lent' : 'paid back', formatFils(e.amountFils)]);
+    lines.push(mdTable(['Date', 'Person', 'For', 'What', 'Amount'], rows));
+  } else {
+    lines.push(`Nothing lent or paid back this ${name}.`);
+  }
+  lines.push('', `Still owed on ${upTo}: ${formatFils(totalOwed(open))}`);
+  for (const l of open) lines.push(`- ${l.entry.person}: ${formatFils(l.outstandingFils)} of ${formatFils(l.entry.amountFils)} (${l.entry.description}, lent ${l.entry.date})`);
+  return lines.join('\n');
+}
+
 function whereSection(spend: Entry[], spentFils: number): string {
   if (spentFils === 0) return '## Where the money went\nNo spending this cycle.';
   const rows = breakdown(spend, 10).map((r) => [cell(r.label), String(r.count), formatFils(r.totalFils), percent(r.totalFils, spentFils)]);
@@ -166,7 +194,7 @@ function weeksSection(spend: Entry[], cycle: Cycle): string {
 
 function entriesSection(thisEntries: Entry[]): string {
   if (!thisEntries.length) return '## All entries\nNo entries this cycle.';
-  const rows = [...thisEntries].sort(byDateThenCreated).map((e) => [e.date, cell(e.description), e.type, formatFils(e.amountFils)]);
+  const rows = [...thisEntries].sort(byDateThenCreated).map((e) => [e.date, cell(entryLabel(e)), e.type, formatFils(e.amountFils)]);
   return ['## All entries', mdTable(['Date', 'Description', 'Type', 'Amount'], rows)].join('\n');
 }
 
@@ -177,6 +205,7 @@ export function buildMonthReport(input: ReportInput): string {
   const lastEntries = entriesInCycle(input.entries, cycleByKey(addMonths(input.cycleKey, -1), ctx));
   const spend = thisEntries.filter((e) => e.type === 'spend');
   const spentFils = totalsOf(thisEntries).spentFils;
+  const loans = loansSection(input.entries, thisEntries, input.today < cycle.end ? input.today : cycle.end, 'cycle');
 
   const sections = [
     `# Daftar: Month Report, ${monthLabel(input.cycleKey)}\n` +
@@ -184,6 +213,7 @@ export function buildMonthReport(input: ReportInput): string {
     summarySection(input, cycle, thisEntries, lastEntries),
     fixedSection(input, cycle, thisEntries),
     withdrawalsSection(thisEntries),
+    ...(loans ? [loans] : []),
     whereSection(spend, spentFils),
     weeksSection(spend, cycle),
   ];

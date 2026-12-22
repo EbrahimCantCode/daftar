@@ -1,5 +1,8 @@
-/** 'withdrawal' is money taken out of savings to cover spending. */
-export type EntryType = 'spend' | 'fixed' | 'savings' | 'income' | 'withdrawal';
+/**
+ * 'withdrawal' is money taken out of savings to cover spending. 'lent' is money lent to
+ * someone and 'repaid' is them paying it back (see domain/loans.ts).
+ */
+export type EntryType = 'spend' | 'fixed' | 'savings' | 'income' | 'withdrawal' | 'lent' | 'repaid';
 export type RecurringType = 'fixed' | 'savings';
 /** When a recurring item is written into a cycle: on the cycle's first day, or on a day of the month. */
 export type RecurringTiming = 'payday' | 'day';
@@ -15,6 +18,10 @@ export interface Entry {
   type: EntryType;
   /** Income only: this is the salary, so it starts a pay cycle. */
   salary?: boolean;
+  /** Loans and repayments: who the money was lent to. */
+  person?: string;
+  /** Repayments only: id of the 'lent' entry being paid back. */
+  loanId?: string;
   recurringId?: string;
   /** Cycle key (YYYY-MM) this entry was posted for by the recurring planner. */
   recurringCycle?: string;

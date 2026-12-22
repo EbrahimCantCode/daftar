@@ -5,12 +5,14 @@ import type { Entry } from '../../../domain/types';
 import { groupByDay, leftOf, savingsBalance, totalsOf } from '../../../domain/totals';
 import { reportHref } from '../../../state/router';
 import { selectCycle, turn, viewCycle, viewingCurrent } from '../../../state/selection';
-import { currentCycle, cycleCtx, entries, goalHeatValue, settings, today } from '../../../state/store';
+import { currentCycle, cycleCtx, entries, goalHeatValue, loans, settings, today } from '../../../state/store';
 import { CycleSelector } from '../../components/CycleSelector';
 import { EmptyState } from '../../components/EmptyState';
 import { Fab } from '../../components/Fab';
 import { IconButton } from '../../components/IconButton';
 import { TopBar } from '../../components/TopBar';
+import { LoanSheet, openLoan } from '../Loans/LoanSheet';
+import { RepaymentSheet, openRepayment } from '../Loans/RepaymentSheet';
 import { DayList } from './DayList';
 import { LedgerBanners } from './LedgerBanners';
 import { QuickAddSheet, onEntrySaved, openQuickAdd } from './QuickAddSheet';
@@ -23,7 +25,16 @@ const showCycleOf = (date: string) => selectCycle(cycleFor(date, cycleCtx.value)
 onEntrySaved(showCycleOf);
 onIncomeSaved(showCycleOf);
 
-const editEntry = (e: Entry) => (e.type === 'income' ? openSalary(e) : openQuickAdd(e));
+/** Opens the sheet that fits the entry. */
+function editEntry(e: Entry) {
+  if (e.type === 'income') return openSalary(e);
+  if (e.type === 'lent') return openLoan(e);
+  if (e.type === 'repaid') {
+    const loan = loans.value.find((l) => l.entry.id === e.loanId);
+    return loan && openRepayment(loan, e);
+  }
+  openQuickAdd(e);
+}
 
 /** Opens quick add when launched from the "Add expense" app shortcut (?add=1). */
 function handleLaunchParams() {
@@ -110,6 +121,8 @@ export function LedgerPage() {
       <Fab icon="pen" label="Add expense" title="Add expense (N)" heat={goalHeatValue.value} onClick={() => openQuickAdd()} />
       <QuickAddSheet />
       <SalarySheet />
+      <LoanSheet onSaved={showCycleOf} />
+      <RepaymentSheet onSaved={showCycleOf} />
     </div>
   );
 }

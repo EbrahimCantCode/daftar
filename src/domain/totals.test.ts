@@ -34,6 +34,8 @@ describe('totalsOf', () => {
       savedFils: 250_000,
       totalOutFils: 287_650,
       netSavedFils: 250_000,
+      lentFils: 0,
+      repaidFils: 0,
     });
   });
 
@@ -45,7 +47,7 @@ describe('totalsOf', () => {
   });
 
   it('is zero for an empty period', () => {
-    expect(totalsOf([])).toEqual({ incomeFils: 0, withdrawnFils: 0, fixedFils: 0, spentFils: 0, savedFils: 0, totalOutFils: 0, netSavedFils: 0 });
+    expect(totalsOf([])).toEqual({ incomeFils: 0, withdrawnFils: 0, fixedFils: 0, spentFils: 0, savedFils: 0, totalOutFils: 0, netSavedFils: 0, lentFils: 0, repaidFils: 0 });
   });
 
   it('computes what is left, negative when overspent, and nothing without income', () => {

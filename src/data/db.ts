@@ -109,6 +109,13 @@ export async function repairIfNeeded(db: DaftarDB, today: string): Promise<boole
   return true;
 }
 
+/** Deletes several entries in one transaction. */
+export async function deleteEntries(db: DaftarDB, ids: string[]): Promise<void> {
+  const tx = db.transaction('entries', 'readwrite');
+  for (const id of ids) await tx.store.delete(id);
+  await tx.done;
+}
+
 /** Saves several entries in one transaction. */
 export async function putEntries(db: DaftarDB, list: Entry[]): Promise<void> {
   const tx = db.transaction('entries', 'readwrite');

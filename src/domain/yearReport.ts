@@ -1,8 +1,9 @@
 import type { Entry, RecurringItem } from './types';
 import { buildCycleContext, cycleByKey, cycleName, cyclesWithData, entriesInCycle, type Cycle } from './cycles';
 import { DASH, byDateThenCreated, cell, longDate, mdTable, percent } from './markdown';
+import { entryLabel } from './loans';
 import { formatFils } from './money';
-import { REPORT_FOOTER } from './report';
+import { REPORT_FOOTER, loansSection } from './report';
 import { descriptionKey } from './text';
 import { breakdown, leftOf, savingsBalance, totalsOf, type Totals } from './totals';
 
@@ -67,6 +68,8 @@ function summarySection(input: YearReportInput, rows: CycleRow[], all: Entry[]):
       ['Spent', formatFils(t.spentFils)],
       ['Saved', formatFils(t.savedFils)],
       ['Total out', formatFils(t.totalOutFils)],
+      ...(t.lentFils > 0 ? [['Lent out', formatFils(t.lentFils)]] : []),
+      ...(t.repaidFils > 0 ? [['Paid back', formatFils(t.repaidFils)]] : []),
       ['Left', left === undefined ? DASH : formatFils(left)],
       ['Net saved', formatFils(t.netSavedFils)],
       ['Savings rate', savingsRate(t)],
@@ -192,7 +195,7 @@ function withdrawalsSection(all: Entry[]): string {
 }
 
 function entriesSection(all: Entry[]): string {
-  const rows = [...all].sort(byDateThenCreated).map((e) => [e.date, cell(e.description), e.type, formatFils(e.amountFils)]);
+  const rows = [...all].sort(byDateThenCreated).map((e) => [e.date, cell(entryLabel(e)), e.type, formatFils(e.amountFils)]);
   return ['## All entries', mdTable(['Date', 'Description', 'Type', 'Amount'], rows)].join('\n');
 }
 
@@ -208,6 +211,8 @@ export function buildYearReport(input: YearReportInput): string {
     return { cycle, entries, totals: totalsOf(entries) };
   });
   const all = rows.flatMap((r) => r.entries);
+  const end = cycles[cycles.length - 1]!.end;
+  const loans = loansSection(input.entries, all, input.today < end ? input.today : end, 'year');
   const sections = [
     header,
     summarySection(input, rows, all),
@@ -216,6 +221,7 @@ export function buildYearReport(input: YearReportInput): string {
     whereSection(rows, all),
     fixedSection(rows, input.recurring),
     withdrawalsSection(all),
+    ...(loans ? [loans] : []),
   ];
   if (input.includeEntries) sections.push(entriesSection(all));
   sections.push(footer);
