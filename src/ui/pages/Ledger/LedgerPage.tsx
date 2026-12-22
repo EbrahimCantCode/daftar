@@ -30,8 +30,10 @@ function editEntry(e: Entry) {
   if (e.type === 'income') return openSalary(e);
   if (e.type === 'lent') return openLoan(e);
   if (e.type === 'repaid') {
-    const loan = loans.value.find((l) => l.entry.id === e.loanId);
-    return loan && openRepayment(loan, e);
+    return openRepayment(
+      loans.value.find((l) => l.entry.id === e.loanId),
+      e,
+    );
   }
   openQuickAdd(e);
 }

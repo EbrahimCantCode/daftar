@@ -9,10 +9,11 @@ import {
   type Settings,
   type Theme,
 } from './types';
+import type { ImportMode } from './types';
 import { isValidDate, isValidMonth } from './dates';
 import { ENTRY_TYPE_IDS, RECURRING_TYPE_IDS, isEntryType, isRecurringType } from './entryTypes';
 import { migrateToV2, type LegacySnapshot } from './migrate';
-import { filsToPlain, parseFils } from './money';
+import { filsToPlain, formatFils, parseFils } from './money';
 import { cleanDescription } from './text';
 
 // One CSV holds everything. The `kind` column says what each row is:
@@ -191,6 +192,8 @@ export interface ImportPreview {
   /** True when the file was written by the first version (calendar months). */
   legacy: boolean;
   errors: ImportError[];
+  /** Line each entry was read from, by id. */
+  entryLines: ReadonlyMap<string, number>;
   firstDate?: string;
   lastDate?: string;
 }
@@ -213,7 +216,8 @@ export function parseImport(text: string, now: number = Date.now()): ImportPrevi
   let settings: Settings | LegacySettings = { ...DEFAULT_SETTINGS };
   let hasSettings = false;
   let legacy = false;
-  const empty = (): ImportPreview => ({ data: { entries: [], recurring: [], settings: { ...DEFAULT_SETTINGS } }, hasSettings, legacy, errors });
+  const entryLines = new Map<string, number>();
+  const empty = (): ImportPreview => ({ data: { entries: [], recurring: [], settings: { ...DEFAULT_SETTINGS } }, hasSettings, legacy, errors, entryLines });
 
   let rows: { line: number; cells: string[] }[];
   try {
@@ -276,6 +280,7 @@ export function parseImport(text: string, now: number = Date.now()): ImportPrevi
         if (recurringId) entry.recurringId = recurringId;
         if (recurringCycle) entry.recurringCycle = recurringCycle;
         entries.push(entry);
+        entryLines.set(id, line);
       }
       if (id) entryIds.add(id);
     } else if (kind === 'recurring') {
@@ -369,5 +374,40 @@ export function parseImport(text: string, now: number = Date.now()): ImportPrevi
     data = { entries, recurring: recurring as RecurringItem[], settings: settings as Settings };
   }
   const dates = data.entries.map((e) => e.date).sort();
-  return { data, hasSettings, legacy, errors, firstDate: dates[0], lastDate: dates[dates.length - 1] };
+  return { data, hasSettings, legacy, errors, entryLines, firstDate: dates[0], lastDate: dates[dates.length - 1] };
+}
+
+/**
+ * Repayments that wouldn't add up after importing: ones without their loan, or adding up to
+ * more than was lent. Merging is checked against what's already in the ledger. Only problems
+ * the file is part of are reported.
+ */
+export function loanImportErrors(preview: ImportPreview, existing: readonly Entry[], mode: ImportMode): ImportError[] {
+  const incoming = new Map(preview.data.entries.map((e) => [e.id, e]));
+  const after = new Map(mode === 'merge' ? existing.map((e) => [e.id, e]) : []);
+  for (const [id, e] of incoming) after.set(id, e);
+  const lineOf = (id: string) => preview.entryLines.get(id) ?? 0;
+
+  const byLoan = new Map<string, Entry[]>();
+  for (const e of after.values()) {
+    if (e.type === 'repaid' && e.loanId) byLoan.set(e.loanId, [...(byLoan.get(e.loanId) ?? []), e]);
+  }
+  const errors: ImportError[] = [];
+  for (const [loanId, repayments] of byLoan) {
+    const fromFile = repayments.filter((r) => incoming.has(r.id));
+    if (!fromFile.length && !incoming.has(loanId)) continue;
+    const loan = after.get(loanId);
+    if (loan?.type !== 'lent') {
+      for (const r of fromFile.length ? fromFile : repayments) {
+        errors.push({ line: lineOf(r.id) || lineOf(loanId), message: `${r.person} paid back ${formatFils(r.amountFils)} on ${r.date}, but the loan is missing.` });
+      }
+      continue;
+    }
+    const repaid = repayments.reduce((s, r) => s + r.amountFils, 0);
+    if (repaid > loan.amountFils) {
+      const line = Math.max(lineOf(loanId), ...repayments.map((r) => lineOf(r.id)));
+      errors.push({ line, message: `${loan.person} would have paid back ${formatFils(repaid)} of a ${formatFils(loan.amountFils)} loan.` });
+    }
+  }
+  return errors.sort((a, b) => a.line - b.line);
 }

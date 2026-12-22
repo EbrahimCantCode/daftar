@@ -11,8 +11,8 @@ import { FormActions, FormRow, Hint } from '../../components/Form';
 import { AmountInput, FieldError, TextInput } from '../../components/TextInput';
 import { showToast } from '../../components/Toast';
 
-/** The loan being paid back, and the repayment when editing one. */
-const target = signal<{ loan: Loan; repayment?: Entry } | null>(null);
+/** The loan being paid back (missing for a stray repayment), and the repayment when editing one. */
+const target = signal<{ loan?: Loan; repayment?: Entry } | null>(null);
 const amountText = signal('');
 const dateText = signal('');
 const errors = signal<{ amount?: string; date?: string }>({});
@@ -22,9 +22,11 @@ let dialog: HTMLDialogElement | null = null;
 let amountInput: HTMLInputElement | null = null;
 
 /** Opens "paid back" for the full amount still owed (change it for a part payment), or a repayment to edit. */
-export function openRepayment(loan: Loan, repayment?: Entry) {
+export function openRepayment(loan: Loan, repayment?: Entry): void;
+export function openRepayment(loan: Loan | undefined, repayment: Entry): void;
+export function openRepayment(loan: Loan | undefined, repayment?: Entry) {
   target.value = { loan, repayment };
-  amountText.value = filsToPlain(repayment?.amountFils ?? loan.outstandingFils);
+  amountText.value = filsToPlain(repayment?.amountFils ?? loan?.outstandingFils ?? 0);
   dateText.value = repayment?.date ?? today.value;
   errors.value = {};
   if (!dialog || dialog.open) return;
@@ -41,19 +43,20 @@ export function RepaymentSheet({ onSaved }: { onSaved?: (date: string) => void }
   const loan = target.value?.loan;
   const repayment = target.value?.repayment;
   const err = errors.value;
-  const max = loan ? maxRepayment(loan, repayment) : 0;
+  const person = loan?.entry.person ?? repayment?.person;
+  const max = loan ? maxRepayment(loan, repayment) : Number.POSITIVE_INFINITY;
   const typed = parseFils(amountText.value);
-  const after = typed === null ? null : max - typed;
+  const after = typed === null || !loan ? null : max - typed;
 
   const save = async (e: Event) => {
     e.preventDefault();
-    if (busy.value || !loan) return;
+    if (busy.value || (!loan && !repayment)) return;
     const date = dateText.value;
     const errs: typeof errors.value = {};
     if (typed === null) errs.amount = amountText.value.trim() ? amountError('20 or 12.500') : 'How much did they pay back?';
     else if (typed > max) errs.amount = `They only owe ${formatFils(max)}`;
     if (!isValidDate(date)) errs.date = 'Pick a date';
-    else if (date < loan.entry.date) errs.date = `You lent it on ${shortDate(loan.entry.date)}`;
+    else if (loan && date < loan.entry.date) errs.date = `You lent it on ${shortDate(loan.entry.date)}`;
     errors.value = errs;
     if (errs.amount) return amountInput?.focus();
     if (errs.date) return;
@@ -61,11 +64,11 @@ export function RepaymentSheet({ onSaved }: { onSaved?: (date: string) => void }
     busy.value = true;
     try {
       if (repayment) await updateEntry({ ...repayment, amountFils: typed!, date });
-      else {
+      else if (loan) {
         const { person, description, id: loanId } = loan.entry;
         await addEntry({ amountFils: typed!, date, type: 'repaid', person, description, loanId });
       }
-      showToast(repayment ? 'Saved' : `${formatFils(typed!)} back from ${loan.entry.person}`);
+      showToast(repayment ? 'Saved' : `${formatFils(typed!)} back from ${person}`);
       dialog?.close();
       onSaved?.(date);
     } catch (error) {
@@ -78,7 +81,7 @@ export function RepaymentSheet({ onSaved }: { onSaved?: (date: string) => void }
 
   return (
     <BottomSheet
-      title={loan ? `${loan.entry.person} paid back` : 'Paid back'}
+      title={person ? `${person} paid back` : 'Paid back'}
       dialogRef={(el) => {
         dialog = el;
       }}
@@ -117,7 +120,11 @@ export function RepaymentSheet({ onSaved }: { onSaved?: (date: string) => void }
           {err.date && <FieldError id="repay-date-err">{err.date}</FieldError>}
         </FormRow>
 
-        <Hint>Goes back into what’s left in the cycle of this date.</Hint>
+        <Hint>
+          {loan || !repayment
+            ? 'Goes back into what’s left in the cycle of this date.'
+            : 'The loan this paid back isn’t in your ledger. Delete this if it shouldn’t count.'}
+        </Hint>
 
         <FormActions
           left={

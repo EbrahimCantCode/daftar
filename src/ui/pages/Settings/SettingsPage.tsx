@@ -1,11 +1,11 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { MAX_IMPORT_BYTES, downloadBackup } from '../../../data/backup';
-import { parseImport, type ImportPreview } from '../../../domain/csv';
+import { loanImportErrors, parseImport, type ImportError, type ImportPreview } from '../../../domain/csv';
 import { dayLabel, ordinal } from '../../../domain/dates';
 import { amountError, filsToPlain, formatFils, parseFils } from '../../../domain/money';
 import type { ImportMode, Theme } from '../../../domain/types';
-import { eraseEverything, importSnapshot, persisted, settings, snapshot, today, updateSettings } from '../../../state/store';
+import { entries, eraseEverything, importSnapshot, persisted, settings, snapshot, today, updateSettings } from '../../../state/store';
 import { Button, FileButton } from '../../components/Button';
 import { Checkbox } from '../../components/Checkbox';
 import { SegmentedControl } from '../../components/SegmentedControl';
@@ -153,6 +153,20 @@ function PaydaySetting() {
   );
 }
 
+function ImportErrors({ errors }: { errors: ImportError[] }) {
+  return (
+    <ul class="error-list">
+      {errors.slice(0, 8).map((e, i) => (
+        <li key={i}>
+          {e.line > 0 && <strong>Line {e.line}: </strong>}
+          {e.message}
+        </li>
+      ))}
+      {errors.length > 8 && <li>…and {errors.length - 8} more.</li>}
+    </ul>
+  );
+}
+
 function ImportSection() {
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [fileName, setFileName] = useState('');
@@ -171,8 +185,11 @@ function ImportSection() {
     setWithSettings(true);
   };
 
+  // Depends on the mode: when merging, a loan may already be in the ledger.
+  const loanErrors = preview && !preview.errors.length ? loanImportErrors(preview, entries.value, mode) : [];
+
   const confirm = async () => {
-    if (!preview || preview.errors.length) return;
+    if (!preview || preview.errors.length || loanErrors.length) return;
     setBusy(true);
     try {
       await importSnapshot(preview.data, mode, preview.hasSettings && withSettings);
@@ -214,15 +231,7 @@ function ImportSection() {
               <p class="ink-red">
                 This file has {preview.errors.length} problem{preview.errors.length === 1 ? '' : 's'}, so nothing will be imported:
               </p>
-              <ul class="error-list">
-                {preview.errors.slice(0, 8).map((e, i) => (
-                  <li key={i}>
-                    {e.line > 0 && <strong>Line {e.line}: </strong>}
-                    {e.message}
-                  </li>
-                ))}
-                {preview.errors.length > 8 && <li>…and {preview.errors.length - 8} more.</li>}
-              </ul>
+              <ImportErrors errors={preview.errors} />
               <div class="button-row">
                 <Button onClick={() => setPreview(null)}>OK</Button>
               </div>
@@ -266,6 +275,12 @@ function ImportSection() {
                   ? 'Adds these to your ledger. Rows with the same id are overwritten by the file.'
                   : 'Erases everything on this device first, then loads the file.'}
               </p>
+              {loanErrors.length > 0 && (
+                <>
+                  <p class="ink-red">{mode === 'merge' ? 'This can’t be merged, because the loans don’t add up:' : 'This can’t be imported, because the loans don’t add up:'}</p>
+                  <ImportErrors errors={loanErrors} />
+                </>
+              )}
               {preview.hasSettings && (
                 <Checkbox checked={withSettings} onChange={setWithSettings}>
                   Also import settings (payday, salary, theme)
@@ -275,7 +290,7 @@ function ImportSection() {
                 <Button variant="quiet" onClick={() => setPreview(null)}>
                   Cancel
                 </Button>
-                <Button variant={mode === 'replace' ? 'danger-solid' : 'primary'} disabled={busy} onClick={confirm}>
+                <Button variant={mode === 'replace' ? 'danger-solid' : 'primary'} disabled={busy || loanErrors.length > 0} onClick={confirm}>
                   {mode === 'replace' ? 'Replace and import' : 'Import'}
                 </Button>
               </div>
