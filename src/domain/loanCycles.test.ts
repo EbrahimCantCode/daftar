@@ -54,6 +54,8 @@ describe('a loan across cycles', () => {
     expect(jan).toContain('- Ali: 20.000 BD of 20.000 BD (Car, lent 2026-12-10)');
     expect(feb).toContain('- Ali: 12.000 BD of 20.000 BD (Car, lent 2026-12-10)');
     const year = buildYearReport({ entries, recurring: [], paydayDay: 26, year: '2027', today: '2027-02-10', includeEntries: true });
+    expect(year).toContain('| Total out | Paid back | Savings rate |');
+    expect(year).toMatch(/\| February \|.*\| 8\.000 BD \| 0% \|/);
     expect(year).toContain('- Ali: 12.000 BD of 20.000 BD (Car, lent 2026-12-10)');
   });
 });

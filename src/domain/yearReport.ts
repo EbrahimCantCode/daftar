@@ -101,8 +101,9 @@ function dayBefore(date: string): string {
 }
 
 function cyclesSection(rows: CycleRow[]): string {
+  const anyRepaid = rows.some((r) => r.totals.repaidFils > 0);
   const table = mdTable(
-    ['Cycle', 'Dates', 'Income', 'From savings', 'Fixed', 'Spent', 'Saved', 'Net saved', 'Total out', 'Savings rate'],
+    ['Cycle', 'Dates', 'Income', 'From savings', 'Fixed', 'Spent', 'Saved', 'Net saved', 'Total out', ...(anyRepaid ? ['Paid back'] : []), 'Savings rate'],
     rows.map(({ cycle, totals: t }) => [
       cycleName(cycle),
       `${cycle.start} – ${cycle.end}`,
@@ -113,6 +114,7 @@ function cyclesSection(rows: CycleRow[]): string {
       formatFils(t.savedFils),
       formatFils(t.netSavedFils),
       formatFils(t.totalOutFils),
+      ...(anyRepaid ? [formatFils(t.repaidFils)] : []),
       savingsRate(t),
     ]),
   );

@@ -73,6 +73,7 @@ export function InsightsPage() {
   const points = cyclePoints(all, cycles, now);
   const labels = cycles.map((c) => shortName(c.key));
   const enough = points.length >= 2;
+  const anyRepaid = points.some((p) => p.totals.repaidFils > 0);
   const hasIncome = points.some((p) => p.totals.incomeFils > 0);
   const current = currentCycle.value;
   const starting = settings.value.startingSavingsFils;
@@ -130,13 +131,20 @@ export function InsightsPage() {
             summary={`Bars comparing income and total out for ${plural(points.length, 'cycle', 'cycles')}, with net saved marked.`}
             empty={enough ? null : NEED_TWO}
             table={{
-              head: ['Cycle', 'Income', 'Total out', 'Net saved'],
-              rows: points.map((p) => [cycleName(p.cycle), formatFils(p.totals.incomeFils), formatFils(p.totals.totalOutFils), formatFils(p.totals.netSavedFils)]),
+              head: ['Cycle', 'Income', 'Total out', ...(anyRepaid ? ['Paid back'] : []), 'Net saved'],
+              rows: points.map((p) => [
+                cycleName(p.cycle),
+                formatFils(p.totals.incomeFils),
+                formatFils(p.totals.totalOutFils),
+                ...(anyRepaid ? [formatFils(p.totals.repaidFils)] : []),
+                formatFils(p.totals.netSavedFils),
+              ]),
             }}
             note={
               sel !== null ? (
                 <>
-                  {cycleName(points[sel]!.cycle)}: in {formatFils(points[sel]!.totals.incomeFils)}, out {formatFils(points[sel]!.totals.totalOutFils)}, net saved{' '}
+                  {cycleName(points[sel]!.cycle)}: in {formatFils(points[sel]!.totals.incomeFils)}, out {formatFils(points[sel]!.totals.totalOutFils)},
+                  {points[sel]!.totals.repaidFils > 0 && ` paid back to you ${formatFils(points[sel]!.totals.repaidFils)},`} net saved{' '}
                   {formatFils(points[sel]!.totals.netSavedFils)}
                 </>
               ) : (
