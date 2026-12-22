@@ -137,7 +137,7 @@ describe('buildYearReport', () => {
       |  | Total | 100.000 BD |
 
       ## Notes for analysis
-      Amounts are in Bahraini Dinar. 'Fixed' = recurring monthly costs, 'Saved' = money moved to savings (not spending). 'From savings' = money taken out of savings to cover spending: it adds to what's available (Left = income + from savings − total out) and is subtracted from net saved (saved − from savings). Each month is a pay cycle: it runs from one salary to the day before the next, and is named after the month it mostly covers. A year covers the cycles named after that year's months, so its first cycle can start in December of the year before. 'Savings rate' = net saved ÷ income.
+      Amounts are in Bahraini Dinar. 'Fixed' = recurring monthly costs, 'Saved' = money moved to savings (not spending). 'From savings' = money taken out of savings to cover spending: it adds to what's available (Left = income + from savings + paid back − total out) and is subtracted from net saved (saved − from savings). Each month is a pay cycle: it runs from one salary to the day before the next, and is named after the month it mostly covers. A year covers the cycles named after that year's months, so its first cycle can start in December of the year before. 'Savings rate' = net saved ÷ income.
       "
     `);
   });

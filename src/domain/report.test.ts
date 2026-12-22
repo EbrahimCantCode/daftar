@@ -114,7 +114,7 @@ describe('buildMonthReport', () => {
       | 2026-11-25 | Tip | spend | 0.005 BD |
 
       ## Notes for analysis
-      Amounts are in Bahraini Dinar. 'Fixed' = recurring monthly costs, 'Saved' = money moved to savings (not spending). 'From savings' = money taken out of savings to cover spending: it adds to what's available (Left = income + from savings − total out) and is subtracted from net saved (saved − from savings). Each month is a pay cycle: it runs from one salary to the day before the next, and is named after the month it mostly covers.
+      Amounts are in Bahraini Dinar. 'Fixed' = recurring monthly costs, 'Saved' = money moved to savings (not spending). 'From savings' = money taken out of savings to cover spending: it adds to what's available (Left = income + from savings + paid back − total out) and is subtracted from net saved (saved − from savings). Each month is a pay cycle: it runs from one salary to the day before the next, and is named after the month it mostly covers.
       "
     `);
   });
