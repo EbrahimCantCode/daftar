@@ -3,13 +3,13 @@ import {
   SCHEMA_VERSION,
   type DataSnapshot,
   type Entry,
+  type ImportMode,
   type LegacyRecurringItem,
   type LegacySettings,
   type RecurringItem,
   type Settings,
   type Theme,
 } from './types';
-import type { ImportMode } from './types';
 import { isValidDate, isValidMonth } from './dates';
 import { ENTRY_TYPE_IDS, RECURRING_TYPE_IDS, isEntryType, isRecurringType } from './entryTypes';
 import { migrateToV2, type LegacySnapshot } from './migrate';
