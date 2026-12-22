@@ -354,7 +354,7 @@ export function SettingsPage() {
         key={`goal-${settings.value.dailyGoalFils}`}
         id="daily-goal"
         label="Daily spending goal"
-        hint="Try to spend no more than this each day. Only Spend entries count, not fixed or savings. Every day at or under it adds to your streak. Leave empty to turn it off."
+        hint="Try to spend no more than this each day. Spending and money you lend count, not fixed or savings. Every day at or under it adds to your streak. Leave empty to turn it off."
         example="5 or 4.500"
         value={settings.value.dailyGoalFils}
         onSave={(fils) => updateSettings({ dailyGoalFils: fils })}

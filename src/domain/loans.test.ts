@@ -85,10 +85,10 @@ describe('loans and the money left', () => {
     expect(leftOf(totalsOf([salary('2026-12-26', 150_000), repaid('l', 'Ali', '2026-12-28', 20_000)]))).toBe(170_000);
   });
 
-  it('is never spending, total out or income', () => {
+  it('counts lending as spent, and paying back as neither income nor less spent', () => {
     const t = totalsOf(entries);
-    expect(t).toMatchObject({ spentFils: 0, totalOutFils: 0, incomeFils: 0, netSavedFils: 0, lentFils: 75_500, repaidFils: 58_000 });
-    expect(outgoing(entries)).toEqual([]);
+    expect(t).toMatchObject({ spentFils: 75_500, totalOutFils: 75_500, incomeFils: 0, netSavedFils: 0, repaidFils: 58_000 });
+    expect(outgoing(entries).map((e) => e.id)).toEqual(['a', 'b', 'c']);
   });
 });
 

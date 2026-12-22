@@ -1,6 +1,7 @@
 import type { Entry } from './types';
 import { addDays } from './dates';
 import { cyclesWithData, cycleLength, dayIndex, daysElapsed, entriesInCycle, type Cycle, type CycleContext } from './cycles';
+import { groupLabel, isSpending } from './spending';
 import { descriptionKey } from './text';
 import { breakdown, savingsBalance, totalsOf, type Totals } from './totals';
 
@@ -49,11 +50,11 @@ export function balanceSeries(entries: readonly Entry[], cycles: readonly Cycle[
 
 // ---- Spending pace -------------------------------------------------------------
 
-/** Cumulative spend (type "spend") by day of the cycle: index 0 is the first day. */
+/** Cumulative spending by day of the cycle: index 0 is the first day. */
 export function cumulativeSpend(entries: readonly Entry[], cycle: Cycle, days = cycleLength(cycle)): number[] {
   const daily = new Array<number>(days).fill(0);
   for (const e of entries) {
-    if (e.type !== 'spend' || e.date < cycle.start || e.date > cycle.end) continue;
+    if (!isSpending(e) || e.date < cycle.start || e.date > cycle.end) continue;
     const i = dayIndex(cycle, e.date);
     if (i < days) daily[i]! += e.amountFils;
   }
@@ -115,7 +116,7 @@ export function dailyStats(entries: readonly Entry[], cycles: readonly Cycle[], 
   let spent = 0;
   let days = 0;
   const spendByDay = new Map<string, number>();
-  for (const e of entries) if (e.type === 'spend') spendByDay.set(e.date, (spendByDay.get(e.date) ?? 0) + e.amountFils);
+  for (const e of entries) if (isSpending(e)) spendByDay.set(e.date, (spendByDay.get(e.date) ?? 0) + e.amountFils);
   for (const c of cycles) {
     const n = daysElapsed(c, today);
     for (let i = 0; i < n; i++) {
@@ -140,7 +141,7 @@ export function dailySpend(entries: readonly Entry[], cycle: Cycle): { date: str
   const days = cycleLength(cycle);
   const out = Array.from({ length: days }, (_, i) => ({ date: addDays(cycle.start, i), fils: 0 }));
   for (const e of entries) {
-    if (e.type !== 'spend' || e.date < cycle.start || e.date > cycle.end) continue;
+    if (!isSpending(e) || e.date < cycle.start || e.date > cycle.end) continue;
     out[dayIndex(cycle, e.date)]!.fils += e.amountFils;
   }
   return out;
@@ -150,7 +151,7 @@ export function dailySpend(entries: readonly Entry[], cycle: Cycle): { date: str
 
 /** The most-spent descriptions in the range, for picking a trend. */
 export function topDescriptions(entries: readonly Entry[], cycles: readonly Cycle[], n = 8): { key: string; label: string }[] {
-  const inRange = cycles.flatMap((c) => entriesInCycle(entries, c)).filter((e) => e.type === 'spend');
+  const inRange = cycles.flatMap((c) => entriesInCycle(entries, c)).filter(isSpending);
   return breakdown(inRange, Number.POSITIVE_INFINITY)
     .slice(0, n)
     .map((r) => ({ key: r.key, label: r.label }));
@@ -160,7 +161,7 @@ export function topDescriptions(entries: readonly Entry[], cycles: readonly Cycl
 export function descriptionTrend(entries: readonly Entry[], cycles: readonly Cycle[], key: string): number[] {
   return cycles.map((c) =>
     entriesInCycle(entries, c)
-      .filter((e) => e.type === 'spend' && descriptionKey(e.description) === key)
+      .filter((e) => isSpending(e) && descriptionKey(groupLabel(e)) === key)
       .reduce((s, e) => s + e.amountFils, 0),
   );
 }
@@ -201,7 +202,7 @@ export function records(entries: readonly Entry[], ctx: CycleContext, today: str
   const points = cyclePoints(entries, cyclesWithData(entries, ctx, today), today);
   const done = points.filter((p) => p.complete);
 
-  const spendDays = new Set(entries.filter((e) => e.type === 'spend').map((e) => e.date));
+  const spendDays = new Set(entries.filter(isSpending).map((e) => e.date));
   const flags: boolean[] = [];
   if (points.length) {
     let first = entries.reduce((m, e) => (e.date < m ? e.date : m), today);
@@ -209,7 +210,7 @@ export function records(entries: readonly Entry[], ctx: CycleContext, today: str
     for (let d = first; d <= today; d = addDays(d, 1)) flags.push(!spendDays.has(d));
   }
 
-  const spends = entries.filter((e) => e.type === 'spend');
+  const spends = entries.filter(isSpending);
   const pick = (list: CyclePoint[], f: (p: CyclePoint) => number, dir: 1 | -1) =>
     list.length ? list.reduce((a, b) => (dir * (f(b) - f(a)) > 0 ? b : a)) : null;
 

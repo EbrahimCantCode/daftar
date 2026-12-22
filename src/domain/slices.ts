@@ -1,4 +1,5 @@
 import type { Entry, EntryType } from './types';
+import { groupLabel, isSpending } from './spending';
 import { breakdown, type BreakdownRow } from './totals';
 import { descriptionKey } from './text';
 
@@ -20,21 +21,21 @@ export const OTHER_KEY = '\u0000other';
 export const FIXED_KEY = '\u0000fixed';
 export const SAVED_KEY = '\u0000saved';
 
-/** The entries the chart is about: spend only, or everything out (spend + fixed + saved). */
+/** The entries the chart is about: spending only, or everything out (spending + fixed + saved). */
 export function chartEntries(entries: readonly Entry[], mode: SliceMode): Entry[] {
-  return entries.filter((e) => e.type === 'spend' || (mode === 'all' && (e.type === 'fixed' || e.type === 'savings')));
+  return entries.filter((e) => isSpending(e) || (mode === 'all' && (e.type === 'fixed' || e.type === 'savings')));
 }
 
 /**
  * Up to `top` slices plus "Other", biggest first. Spending is grouped by description
- * (trimmed, case-insensitive). In "everything out" mode all fixed entries form one
+ * (trimmed, case-insensitive), and loans by person. In "everything out" mode all fixed entries form one
  * Fixed slice and all savings one Saved slice.
  */
 export function slicesOf(entries: readonly Entry[], mode: SliceMode, top = 7): Slice[] {
-  const spend = entries.filter((e) => e.type === 'spend');
+  const spend = entries.filter(isSpending);
   const byKey = new Map<string, Entry[]>();
   for (const e of spend) {
-    const k = descriptionKey(e.description);
+    const k = descriptionKey(groupLabel(e));
     byKey.set(k, [...(byKey.get(k) ?? []), e]);
   }
   const all: Slice[] = breakdown(spend, Number.POSITIVE_INFINITY).map((r: BreakdownRow) => ({

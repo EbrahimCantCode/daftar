@@ -1,4 +1,5 @@
 import type { Entry, EntryType } from './types';
+import { groupLabel, isSpending } from './spending';
 import { SpellingTally, descriptionKey } from './text';
 
 export interface Totals {
@@ -6,20 +7,19 @@ export interface Totals {
   /** Taken out of savings to cover spending. */
   withdrawnFils: number;
   fixedFils: number;
+  /** Spending, including money lent to people. */
   spentFils: number;
   savedFils: number;
   /** Fixed + spent + saved. */
   totalOutFils: number;
   /** Saved − withdrawn. Negative when more came out of savings than went in. */
   netSavedFils: number;
-  /** Lent to people. Not spending, so not part of total out, but not available either. */
-  lentFils: number;
-  /** Paid back by people. Not income: it's the lent money returning. */
+  /** Paid back by people. Not income, and it doesn't undo what was spent: it adds to what's left. */
   repaidFils: number;
 }
 
 export function totalsOf(entries: readonly Entry[]): Totals {
-  const t = { incomeFils: 0, withdrawnFils: 0, fixedFils: 0, spentFils: 0, savedFils: 0, lentFils: 0, repaidFils: 0 };
+  const t = { incomeFils: 0, withdrawnFils: 0, fixedFils: 0, spentFils: 0, savedFils: 0, repaidFils: 0 };
   for (const e of entries) {
     switch (e.type) {
       case 'income':
@@ -35,10 +35,8 @@ export function totalsOf(entries: readonly Entry[]): Totals {
         t.savedFils += e.amountFils;
         break;
       case 'spend':
-        t.spentFils += e.amountFils;
-        break;
       case 'lent':
-        t.lentFils += e.amountFils;
+        t.spentFils += e.amountFils;
         break;
       case 'repaid':
         t.repaidFils += e.amountFils;
@@ -49,17 +47,17 @@ export function totalsOf(entries: readonly Entry[]): Totals {
 }
 
 /**
- * Money left: income + withdrawn from savings + paid back − total out − lent. Undefined
- * when no income was logged, since there's nothing to subtract from.
+ * Money left: income + withdrawn from savings + paid back − total out. Undefined when no
+ * income was logged, since there's nothing to subtract from.
  */
 export function leftOf(totals: Totals): number | undefined {
   if (totals.incomeFils <= 0) return undefined;
-  return totals.incomeFils + totals.withdrawnFils + totals.repaidFils - totals.totalOutFils - totals.lentFils;
+  return totals.incomeFils + totals.withdrawnFils + totals.repaidFils - totals.totalOutFils;
 }
 
-/** Entries that make up total out: fixed, spent and saved (not income, withdrawals or loans). */
+/** Entries that make up total out: fixed, spent (with loans) and saved. */
 export function outgoing(entries: readonly Entry[]): Entry[] {
-  return entries.filter((e) => e.type === 'fixed' || e.type === 'spend' || e.type === 'savings');
+  return entries.filter((e) => isSpending(e) || e.type === 'fixed' || e.type === 'savings');
 }
 
 /** Savings balance at the end of `date`: the starting balance + savings − withdrawals up to then. */
@@ -105,11 +103,12 @@ export interface BreakdownRow {
   type: EntryType;
 }
 
-/** Top descriptions by total, grouped case-insensitively; the rest folded into "Other". */
+/** Top descriptions by total, grouped case-insensitively (loans by person); the rest folded into "Other". */
 export function breakdown(entries: readonly Entry[], top = 5): BreakdownRow[] {
   const groups = new Map<string, { row: BreakdownRow; tally: SpellingTally }>();
   for (const e of entries) {
-    const key = descriptionKey(e.description);
+    const label = groupLabel(e);
+    const key = descriptionKey(label);
     let g = groups.get(key);
     if (!g) {
       g = { row: { key, label: '', totalFils: 0, count: 0, type: e.type }, tally: new SpellingTally() };
@@ -118,7 +117,7 @@ export function breakdown(entries: readonly Entry[], top = 5): BreakdownRow[] {
     g.row.totalFils += e.amountFils;
     g.row.count++;
     if (g.row.type !== e.type) g.row.type = 'spend';
-    g.tally.add(e.description, e.createdAt);
+    g.tally.add(label, e.createdAt);
   }
   const rows = [...groups.values()]
     .map(({ row, tally }) => ({ ...row, label: tally.best() }))

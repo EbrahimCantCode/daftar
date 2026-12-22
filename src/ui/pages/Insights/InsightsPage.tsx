@@ -18,6 +18,7 @@ import {
   topDescriptions,
   type InsightRange,
 } from '../../../domain/insights';
+import { entryLabel } from '../../../domain/loans';
 import { formatFils } from '../../../domain/money';
 import { selectCycle, viewCycle } from '../../../state/selection';
 import { currentCycle, cycleCtx, entries, settings, today } from '../../../state/store';
@@ -378,7 +379,7 @@ export function InsightsPage() {
             <StatCard
               label="Biggest expense"
               value={<Amount fils={rec.biggestExpense.amountFils} />}
-              sub={`${rec.biggestExpense.description}, ${dayLabel(rec.biggestExpense.date)}`}
+              sub={`${entryLabel(rec.biggestExpense)}, ${dayLabel(rec.biggestExpense.date)}`}
             />
           )}
           {rec.bestCycle && (

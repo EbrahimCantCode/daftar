@@ -17,6 +17,8 @@ import { SegmentedControl } from '../../components/SegmentedControl';
 import { TopBar } from '../../components/TopBar';
 import { QuickAddSheet } from '../Ledger/QuickAddSheet';
 import { SalarySheet } from '../Ledger/SalarySheet';
+import { LoanSheet } from '../Loans/LoanSheet';
+import { RepaymentSheet } from '../Loans/RepaymentSheet';
 import { SliceSheet, openSlice } from './SliceSheet';
 
 const mode = signal<SliceMode>('spend');
@@ -136,6 +138,8 @@ export function WhereItWentPage() {
       <SliceSheet />
       <QuickAddSheet />
       <SalarySheet />
+      <LoanSheet />
+      <RepaymentSheet />
     </div>
   );
 }

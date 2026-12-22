@@ -8,7 +8,7 @@ Daftar is an offline-first personal spending ledger (BHD), a Preact + signals PW
 src/
   domain/          Pure logic: no DOM, no IndexedDB, no localStorage, no Date.now() calls hidden inside.
                    money, dates, text, types, entryTypes, cycles, totals, recurring, migrate,
-                   goal, suggest, loans, slices, insights, markdown, report, yearReport, csv, brand.
+                   goal, suggest, spending, loans, slices, insights, markdown, report, yearReport, csv, brand.
                    Every module has a *.test.ts next to it.
   data/            Everything that touches the device: db.ts (IndexedDB schema + repositories),
                    backup.ts (CSV export), files.ts (download/copy), prefs.ts (localStorage),
@@ -32,6 +32,7 @@ src/
 - **Single sources of truth.**
   - Entry types (label, ink token, highlight, icon) are defined only in `domain/entryTypes.ts`. Colour a row with `inkVar(type)`, never with a CSS class per type.
   - Money is formatted only by `formatFils` / `filsToPlain` and parsed only by `parseFils` (`domain/money.ts`). Amounts are integer fils, never floats.
+  - "Spent" means `isSpending` (`domain/spending.ts`): `spend` and `lent` entries. Never test for `type === 'spend'` to add up spending.
   - Loans are `lent` and `repaid` entries. What's owed comes only from `domain/loans.ts`, and entry text in lists and reports from `entryLabel`.
   - "Today" comes from the `today` signal in `state/store.ts`. Don't call `new Date()` in UI code.
   - Periods are pay cycles (`domain/cycles.ts`), never calendar months: use `cycleFor`, `entriesInCycle` and the shared `viewCycle` selection.

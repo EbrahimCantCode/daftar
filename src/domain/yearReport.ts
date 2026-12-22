@@ -4,6 +4,7 @@ import { DASH, byDateThenCreated, cell, longDate, mdTable, percent } from './mar
 import { entryLabel } from './loans';
 import { formatFils } from './money';
 import { REPORT_FOOTER, loansSection } from './report';
+import { groupLabel, isSpending } from './spending';
 import { descriptionKey } from './text';
 import { breakdown, leftOf, savingsBalance, totalsOf, type Totals } from './totals';
 
@@ -68,7 +69,6 @@ function summarySection(input: YearReportInput, rows: CycleRow[], all: Entry[]):
       ['Spent', formatFils(t.spentFils)],
       ['Saved', formatFils(t.savedFils)],
       ['Total out', formatFils(t.totalOutFils)],
-      ...(t.lentFils > 0 ? [['Lent out', formatFils(t.lentFils)]] : []),
       ...(t.repaidFils > 0 ? [['Paid back', formatFils(t.repaidFils)]] : []),
       ['Left', left === undefined ? DASH : formatFils(left)],
       ['Net saved', formatFils(t.netSavedFils)],
@@ -134,14 +134,14 @@ function recordsSection(rows: CycleRow[]): string {
 }
 
 function whereSection(rows: CycleRow[], all: Entry[]): string {
-  const spend = all.filter((e) => e.type === 'spend');
+  const spend = all.filter(isSpending);
   const spent = spend.reduce((s, e) => s + e.amountFils, 0);
   if (spent === 0) return '## Where the money went\nNo spending this year.';
   const cyclesOf = new Map<string, Set<string>>();
   for (const { cycle, entries } of rows) {
     for (const e of entries) {
-      if (e.type !== 'spend') continue;
-      const key = descriptionKey(e.description);
+      if (!isSpending(e)) continue;
+      const key = descriptionKey(groupLabel(e));
       if (!cyclesOf.has(key)) cyclesOf.set(key, new Set());
       cyclesOf.get(key)!.add(cycle.key);
     }

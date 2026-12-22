@@ -1,6 +1,7 @@
 /* Segmented toggle (Spend / Savings, themes, import mode). */
 .toggle {
   display: inline-flex;
+  max-width: 100%;
   padding: 3px;
   border: 2px solid var(--ink);
   border-radius: var(--wobble);
@@ -10,7 +11,8 @@
 .toggle button {
   min-height: 2.25rem;
   min-width: 2.75rem;
-  padding: 0 0.85rem;
+  /* Shrinks before the switch outgrows a narrow screen. */
+  padding: 0 clamp(var(--space-1), 2.5vw, 0.85rem);
   border: 0;
   border-radius: var(--wobble-alt);
   background: transparent;

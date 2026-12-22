@@ -1,14 +1,15 @@
 import type { Entry } from './types';
 import { addDays } from './dates';
+import { isSpending } from './spending';
 
-// Only "spend" entries count toward the daily goal: fixed monthly items and
+// Spending, including money lent, counts toward the daily goal: fixed monthly items and
 // savings are planned money, not day-to-day spending.
 
 /** Total spend per day, in fils. */
 export function spendByDay(entries: readonly Entry[]): Map<string, number> {
   const byDay = new Map<string, number>();
   for (const e of entries) {
-    if (e.type === 'spend') byDay.set(e.date, (byDay.get(e.date) ?? 0) + e.amountFils);
+    if (isSpending(e)) byDay.set(e.date, (byDay.get(e.date) ?? 0) + e.amountFils);
   }
   return byDay;
 }

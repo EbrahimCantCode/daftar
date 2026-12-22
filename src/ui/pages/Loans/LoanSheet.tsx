@@ -212,7 +212,7 @@ export function LoanSheet({ onSaved }: { onSaved?: (date: string) => void }) {
           {err.date && <FieldError id="loan-date-err">{err.date}</FieldError>}
         </FormRow>
 
-        {!loan && <Hint>Comes out of what’s left in the cycle of this date, and goes back in when they pay you.</Hint>}
+        {!loan && <Hint>Counts as spent on this date. When they pay you back, it’s added to what’s left.</Hint>}
 
         <FormActions
           left={

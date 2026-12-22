@@ -4,6 +4,7 @@ import { buildCycleContext, cycleByKey, cycleFor, daysElapsed, entriesInCycle, t
 import { DASH, byDateThenCreated, cell, change, longDate, mdTable, percent, shortDate } from './markdown';
 import { entryLabel, loansOf, totalOwed } from './loans';
 import { formatFils } from './money';
+import { isSpending } from './spending';
 import { breakdown, leftOf, savingsBalance, totalsOf, type Totals } from './totals';
 
 // Builds the Month Report for one pay cycle: a Markdown statement meant to be pasted
@@ -71,17 +72,17 @@ function summarySection(input: ReportInput, cycle: Cycle, thisEntries: Entry[], 
   if (showIncome) rows.push(pick('incomeFils'));
   if (showWithdrawn) rows.push(pick('withdrawnFils'));
   rows.push(pick('fixedFils'), pick('spentFils'), pick('savedFils'), pick('totalOutFils'));
-  for (const k of ['lentFils', 'repaidFils'] as const) if (now[k] > 0 || (hasLast && prev[k] > 0)) rows.push(pick(k));
+  if (now.repaidFils > 0 || (hasLast && prev.repaidFils > 0)) rows.push(pick('repaidFils'));
   if (showIncome) rows.push(row('Left', leftOf(now), leftOf(prev)));
   rows.push(pick('netSavedFils'));
 
-  const spend = thisEntries.filter((e) => e.type === 'spend');
+  const spend = thisEntries.filter(isSpending);
   const days = daysElapsed(cycle, input.today);
   const average = days > 0 ? `average ${formatFils(Math.round(now.spentFils / days))} per day` : 'no days have passed yet';
 
   let biggest = DASH;
   const top = spend.reduce<Entry | undefined>((best, e) => (!best || e.amountFils > best.amountFils ? e : best), undefined);
-  if (top) biggest = `${top.description}, ${formatFils(top.amountFils)}, ${top.date}`;
+  if (top) biggest = `${entryLabel(top)}, ${formatFils(top.amountFils)}, ${top.date}`;
 
   const lastCounted = addDays(cycle.start, days - 1);
   const spendDays = new Set(spend.filter((e) => e.date <= lastCounted).map((e) => e.date));
@@ -119,7 +120,6 @@ const labelOf: Record<keyof Totals, string> = {
   spentFils: 'Spent',
   savedFils: 'Saved',
   totalOutFils: 'Total out',
-  lentFils: 'Lent out',
   repaidFils: 'Paid back',
 };
 
@@ -168,7 +168,7 @@ export function loansSection(all: readonly Entry[], period: readonly Entry[], up
   if (!moves.length && !open.length) return null;
   const lines = [
     '## Loans to people',
-    'Money lent is not spending and money paid back is not income. Left = income + from savings + paid back − total out − lent out.',
+    'Money lent counts as spent when it is lent. Money paid back is not income and does not lower Spent; it adds to Left (income + from savings + paid back − total out).',
     '',
   ];
   if (moves.length) {
@@ -203,7 +203,7 @@ export function buildMonthReport(input: ReportInput): string {
   const cycle = cycleByKey(input.cycleKey, ctx);
   const thisEntries = entriesInCycle(input.entries, cycle);
   const lastEntries = entriesInCycle(input.entries, cycleByKey(addMonths(input.cycleKey, -1), ctx));
-  const spend = thisEntries.filter((e) => e.type === 'spend');
+  const spend = thisEntries.filter(isSpending);
   const spentFils = totalsOf(thisEntries).spentFils;
   const loans = loansSection(input.entries, thisEntries, input.today < cycle.end ? input.today : cycle.end, 'cycle');
 
